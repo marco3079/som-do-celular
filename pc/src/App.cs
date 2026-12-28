@@ -13,7 +13,10 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Som do Celular")]
 [assembly: AssemblyProduct("Som do Celular")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyDescription("Toca no PC o som do celular, pela rede, por cabo ou por Bluetooth.")]
+[assembly: AssemblyCompany("marco3079")]
+[assembly: AssemblyCopyright("https://github.com/marco3079/som-do-celular")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 namespace SomDoCelular
 {

@@ -21,7 +21,11 @@ O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 
 
 Fechar a janela mantém o programa perto do relógio. Para sair, clique no ícone com o botão direito.
 
-O executável não tem assinatura digital, então o Windows pode mostrar o SmartScreen.
+**O navegador ou o Windows bloqueou o download?** O executável ainda não tem assinatura digital, então o Chrome, o Edge e o SmartScreen avisam que o arquivo é pouco conhecido. Isso é diferente de detectar vírus. Não desligue o antivírus: confira o SHA-256 informado na página da versão ou [compile você mesmo](#compilar), o que leva alguns segundos.
+
+```powershell
+Get-FileHash .\SomDoCelular.exe
+```
 
 **Fora de casa:** instale o [Tailscale](https://tailscale.com) no PC e no celular e escolha a rede Tailscale na janela. Não abra a porta no roteador.
 
