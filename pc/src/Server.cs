@@ -25,13 +25,17 @@ namespace SomDoCelular
         int conns;
         volatile bool stop;
         public int Port;
-        // Bluetooth: devolve o estado em JSON; o texto diz a ação ("", "sair" ou o número do aparelho).
+        // Bluetooth: devolve o estado em JSON; o texto diz a ação ("", "sair", "atualizar" ou o número do aparelho).
         public Func<string, string> Bluetooth = delegate { return "{}"; };
+        public Func<string> Version = delegate { return "{}"; };
 
         public Server(Player p, string token, X509Certificate2 cert)
         {
             player = p; this.token = token; this.cert = cert;
             Add("/", "text/html; charset=utf-8", "index.html");
+            // A página sabe de qual versão veio e percebe quando o programa for trocado.
+            var page = files["/"];
+            files["/"] = new KeyValuePair<string, byte[]>(page.Key, Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(page.Value).Replace("{{VERSAO}}", Versao.Texto)));
             Add("/w.js", "text/javascript; charset=utf-8", "w.js");
         }
 
@@ -127,10 +131,11 @@ namespace SomDoCelular
             int body = 0;
             if (h.TryGetValue("Content-Length", out len) && (!int.TryParse(len, out body) || body < 0 || body > MaxBody)) return false;
 
-            if (path == "/bt")
+            if (path == "/bt" || path == "/versao")
             {
                 r.Skip(body);
                 if (!SameText(Get(args, "k"), token)) { Reply(s, "403 Forbidden", "text/plain", new byte[0]); return false; }
+                if (path == "/versao") { Reply(s, "200 OK", "application/json", Encoding.ASCII.GetBytes(Version())); return true; }
                 string act = parts[0] == "POST" ? Get(args, "c") : "";
                 Reply(s, "200 OK", "application/json", Encoding.ASCII.GetBytes(Bluetooth(act)));
                 return true;

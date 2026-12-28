@@ -90,6 +90,7 @@ namespace SomDoCelular
             {
                 lock (gate)
                 {
+                    if (!ReferenceEquals(w, watcher)) return; // busca antiga, já trocada
                     list.RemoveAll(x => x.Id == d.Id);
                     list.Add(new BtDevice { Id = d.Id, Name = string.IsNullOrEmpty(d.Name) ? "Celular" : d.Name });
                 }
@@ -98,11 +99,24 @@ namespace SomDoCelular
             };
             watcher.Removed += (w, d) =>
             {
-                lock (gate) list.RemoveAll(x => x.Id == d.Id);
+                lock (gate) { if (!ReferenceEquals(w, watcher)) return; list.RemoveAll(x => x.Id == d.Id); }
                 var c = Changed; if (c != null) c();
             };
             watcher.Updated += (w, d) => { };
             watcher.Start();
+        }
+
+        // Refaz a lista de celulares pareados. Não mexe em uma conexão em uso.
+        public void Refresh()
+        {
+            if (State != "conectado" && State != "conectando")
+            {
+                DeviceWatcher old;
+                lock (gate) { old = watcher; watcher = null; list.Clear(); }
+                if (old != null) try { old.Stop(); } catch (InvalidOperationException) { }
+                Set("verificando", "");
+            }
+            var t = Check();
         }
 
         public async Task Connect(string id)

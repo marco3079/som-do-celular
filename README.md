@@ -1,6 +1,6 @@
 # Som do Celular
 
-O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 70 KB, sem instalação, feito para ficar aberto durante o jogo.
+O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 95 KB, sem instalação, feito para ficar aberto durante o jogo.
 
 | Fonte | O que toca | Precisa de |
 |---|---|---|
@@ -18,6 +18,12 @@ O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 
 2. Com o celular na mesma rede, aponte a câmera para o QR Code.
 3. O navegador avisa que a conexão não é particular, porque o certificado é criado no seu próprio PC. Avance para abrir a página.
 4. Escolha um arquivo, ligue o microfone ou toque em **Abrir no app**.
+
+A janela tem uma aba para cada modo: **Wi-Fi / rede**, **Bluetooth** e **Cabo**. A página também separa os modos em abas; trocar de aba não interrompe o som.
+
+**Ligou um fone, cabo, adaptador ou mudou de rede?** Clique em **Atualizar dispositivos**. O que estava escolhido continua escolhido.
+
+**Versão nova:** o programa consulta o GitHub ao abrir e uma vez por dia. Se houver uma nova, aparece um link no rodapé da janela; ele não baixa nada sozinho.
 
 Fechar a janela mantém o programa perto do relógio. Para sair, clique no ícone com o botão direito.
 
@@ -66,7 +72,7 @@ A isso se somam o Wi-Fi, a captura do celular (no iPhone, blocos de cerca de 23 
 
 - Só toca quem tem o código do QR. Para trocá-lo: ícone perto do relógio → **Trocar código de acesso**.
 - A página usa HTTPS. Os apps autenticam cada pacote com HMAC-SHA256, mas **o áudio deles não é criptografado**: em rede pública, use o Tailscale.
-- Nada passa por servidores. Veja a [política de privacidade](PRIVACIDADE.md).
+- O áudio não passa por servidores. A única consulta externa é a verificação de versão no GitHub. Veja a [política de privacidade](PRIVACIDADE.md).
 
 ## Compilar
 

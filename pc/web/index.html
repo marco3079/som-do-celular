@@ -3,59 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12141a">
+<meta name="theme-color" content="#121419">
 <title>Som do Celular</title>
 <style>
+:root{--fundo:#121419;--cartao:#1b1e25;--campo:#252932;--linha:#343945;--texto:#eceef3;--suave:#a0a6b4;--verde:#5ed6a0;--erro:#ff9c8f}
 *{box-sizing:border-box}
-body{margin:0;background:#12141a;color:#eceef3;font:16px/1.45 system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 20px 32px;display:flex;justify-content:center}
-main{width:100%;max-width:420px}
-h1{font-size:22px;margin:0 0 4px}
-p{margin:0;color:#a0a6b4}
-section{background:#1e212a;border-radius:14px;padding:16px;margin-top:16px}
-h2{font-size:17px;margin:0 0 4px}
-button,.b{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:10px;background:#5ed6a0;color:#0c1a13;font:600 16px system-ui,sans-serif;text-align:center;text-decoration:none;padding:13px;cursor:pointer}
-button.sec,.b.sec{background:#2c303c;color:#eceef3}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.5 system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 20px 32px;display:flex;justify-content:center}
+main{width:100%;max-width:440px}
+header{display:flex;align-items:center;gap:10px}
+header svg{width:26px;height:26px;fill:var(--verde);flex:none}
+h1{font-size:19px;font-weight:600;margin:0}
+h2{font-size:17px;font-weight:600;margin:0 0 4px}
+p{margin:0;color:var(--suave)}
+section,.situacao{background:var(--cartao);border:1px solid var(--linha);border-radius:10px;padding:18px}
+.situacao{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 18px}
+.situacao>div{flex:1;min-width:0}
+button,.b{display:block;width:100%;min-height:48px;margin-top:14px;border:1px solid transparent;border-radius:8px;background:var(--verde);color:#0c1a13;font:600 16px system-ui,sans-serif;text-align:center;text-decoration:none;padding:11px;cursor:pointer}
+button.sec,.b.sec{background:var(--campo);border-color:var(--linha);color:var(--texto)}
+button:disabled{opacity:.6}
 button:focus-visible,.b:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:2px}
-label.b input{position:absolute;opacity:0;width:1px;height:1px}
+#parar{width:auto;margin:0;padding:8px 18px;min-height:44px;flex:none}
 label.b{position:relative}
-audio{width:100%;margin-top:12px}
-#estado{font-weight:600;margin-top:14px;color:#a0a6b4}
-#estado.on{color:#5ed6a0}#estado.erro{color:#ff9c8f}
-#nums{font-variant-numeric:tabular-nums;font-size:14px;min-height:1.45em}
+label.b input{position:absolute;opacity:0;width:1px;height:1px}
+audio{width:100%;margin-top:14px}
+#estado{font-weight:600}
+#estado::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--suave);margin-right:9px;vertical-align:1px}
+#estado.on::before{background:var(--verde)}
+#estado.erro{color:var(--erro)}#estado.erro::before{background:var(--erro)}
+#nums{font-variant-numeric:tabular-nums;font-size:14px}
+#nums:empty{display:none}
+[role=tablist]{display:flex;border-bottom:1px solid var(--linha);margin:20px 0 16px}
+[role=tab]{flex:1 1 auto;width:auto;min-width:0;min-height:46px;margin:0 0 -1px;padding:8px 4px;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:15px;background:none;color:var(--suave)}
+[role=tab][aria-selected=true]{border-color:var(--verde);color:var(--texto)}
+#versao{font-size:14px;margin-top:20px;text-align:center}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-  <h1>Som do Celular</h1>
-  <p>Escolha o que tocar no PC.</p>
-  <div id="estado" role="status">Pronto para conectar</div>
-  <p id="nums"></p>
+  <header>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 11h4v10H2zM8 5h4v22H8zM14 1h4v30h-4zM20 7h4v18h-4zM26 12h4v8h-4z"/></svg>
+    <h1>Som do Celular</h1>
+  </header>
+  <div class="situacao">
+    <div>
+      <div id="estado" role="status">Pronto para conectar</div>
+      <p id="nums"></p>
+    </div>
+    <button class="sec" id="parar" hidden>Parar</button>
+  </div>
 
-  <section>
+  <div role="tablist" aria-label="Modo de uso">
+    <button role="tab" id="t-tudo" aria-controls="p-tudo">Tudo</button>
+    <button role="tab" id="t-arquivos" aria-controls="p-arquivos">Arquivos</button>
+    <button role="tab" id="t-mic" aria-controls="p-mic">Microfone</button>
+    <button role="tab" id="t-bt" aria-controls="p-bt">Bluetooth</button>
+  </div>
+
+  <section role="tabpanel" id="p-tudo" aria-labelledby="t-tudo">
     <h2>Todo o som do celular</h2>
     <p id="tudoTexto">O navegador vai pedir para compartilhar a tela. Só o som é enviado; a imagem é descartada.</p>
     <button id="tudo">Enviar pelo navegador</button>
     <a class="b sec" id="app">Abrir no app</a>
     <a class="b sec" id="baixar" href="https://github.com/marco3079/som-do-celular/releases" target="_blank" rel="noopener" hidden>Baixar o app para Android</a>
   </section>
-  <section id="bt" hidden>
-    <h2>Bluetooth</h2>
-    <p id="btTexto"></p>
-    <div id="btBotoes"></div>
-  </section>
-  <section>
+  <section role="tabpanel" id="p-arquivos" aria-labelledby="t-arquivos" hidden>
     <h2>Arquivos de áudio ou vídeo</h2>
     <p>O som sai só no PC.</p>
-    <label class="b sec">Escolher arquivos<input id="arqs" type="file" accept="audio/*,video/*" multiple></label>
+    <label class="b">Escolher arquivos<input id="arqs" type="file" accept="audio/*,video/*" multiple></label>
     <audio id="player" controls hidden></audio>
   </section>
-  <section>
+  <section role="tabpanel" id="p-mic" aria-labelledby="t-mic" hidden>
     <h2>Microfone</h2>
     <p>Use fone no PC para não dar microfonia.</p>
-    <button class="sec" id="mic">Ligar microfone</button>
+    <button id="mic">Ligar microfone</button>
   </section>
-  <button class="sec" id="parar" hidden>Parar</button>
+  <section role="tabpanel" id="p-bt" aria-labelledby="t-bt" hidden>
+    <h2>Bluetooth</h2>
+    <p id="btTexto">Sem resposta do PC.</p>
+    <div id="btBotoes"></div>
+    <button class="sec" id="btAtualizar">Atualizar dispositivos</button>
+  </section>
+
+  <p id="versao"></p>
+  <button class="sec" id="recarregar" hidden>Recarregar a página</button>
 </main>
 <script>
 'use strict';
@@ -82,6 +113,25 @@ async function preparar() {
     no.port.onmessage = e => enviar(e.data);
   }
 }
+
+// ---- abas: um modo de uso por vez; trocar de aba não interrompe o som ----
+const abas = [...document.querySelectorAll('[role=tab]')];
+function abrir(a) {
+  for (const b of abas) {
+    b.setAttribute('aria-selected', b === a);
+    b.tabIndex = b === a ? 0 : -1;
+    $(b.getAttribute('aria-controls')).hidden = b !== a;
+  }
+  try { localStorage.aba = a.id; } catch {}
+}
+abas.forEach((a, i) => {
+  a.onclick = () => abrir(a);
+  a.onkeydown = e => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (d) { const b = abas[(i + d + abas.length) % abas.length]; abrir(b); b.focus(); }
+  };
+});
+{ let id; try { id = localStorage.aba; } catch {} abrir(abas.find(a => a.id === id) || abas[0]); }
 
 // ---- transporte: WebSocket; se o navegador recusar, POST contínuo ----
 function conectar() {
@@ -243,10 +293,9 @@ async function bluetooth(acao) {
     const r = await fetch(`/bt?k=${encodeURIComponent(chave)}${acao === undefined ? '' : '&c=' + acao}`, { method: acao === undefined ? 'GET' : 'POST' });
     if (!r.ok) return;
     d = await r.json();
-  } catch { return; }
+  } catch { $('btTexto').textContent = 'Sem resposta do PC.'; return; }
   if (!d.estado) return;
   const ajustes = ios ? 'Ajustes > Bluetooth' : 'Configurações > Bluetooth';
-  $('bt').hidden = false;
   $('btTexto').textContent = {
     verificando: 'Verificando o Bluetooth do PC…',
     antigo: 'O PC precisa do Windows 10 versão 2004 ou mais novo.',
@@ -268,7 +317,38 @@ async function bluetooth(acao) {
     return b;
   }));
 }
-if (chave) { bluetooth(); setInterval(() => { if (!document.hidden) bluetooth(); }, 4000); }
+$('btAtualizar').onclick = async () => {
+  const b = $('btAtualizar');
+  b.disabled = true; b.textContent = 'Atualizando…';
+  await bluetooth('atualizar');
+  await new Promise(r => setTimeout(r, 1500)); // tempo para o Windows refazer a lista
+  await bluetooth();
+  b.disabled = false; b.textContent = 'Atualizar dispositivos';
+};
+
+// ---- versão do programa do PC; a página vem dele, então as duas andam juntas ----
+const VERSAO = '{{VERSAO}}';
+async function versao() {
+  let d;
+  try {
+    const r = await fetch(`/versao?k=${encodeURIComponent(chave)}`);
+    if (!r.ok) return;
+    d = await r.json();
+  } catch { return; }
+  if (!d.atual) return;
+  const velha = d.atual !== VERSAO;
+  $('recarregar').hidden = !velha;
+  $('versao').textContent = velha ? `O programa do PC mudou para a versão ${d.atual}. Recarregue esta página.`
+    : `Versão ${d.atual}` + ({ nova: ` · A ${d.nova} já saiu. Baixe pela janela do programa no PC.`, 'em-dia': ' · Atualizada', falhou: ' · Não foi possível verificar se há outra' }[d.estado] || '');
+}
+$('recarregar').onclick = () => location.reload();
+$('versao').textContent = 'Versão ' + VERSAO;
+if (chave) {
+  bluetooth(); versao();
+  setInterval(() => { if (!document.hidden) bluetooth(); }, 4000);
+  setInterval(() => { if (!document.hidden) versao(); }, 60000);
+  setTimeout(versao, 5000);
+}
 
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !ligado) return;
