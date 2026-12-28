@@ -34,8 +34,10 @@ audio{width:100%;margin-top:12px}
 
   <section>
     <h2>Todo o som do celular</h2>
-    <p>Precisa do app instalado: o navegador não pode capturar o som de outros apps.</p>
-    <a class="b" id="app">Abrir no app</a>
+    <p id="tudoTexto">O navegador vai pedir para compartilhar a tela. Só o som é enviado; a imagem é descartada.</p>
+    <button id="tudo">Enviar pelo navegador</button>
+    <a class="b sec" id="app">Abrir no app</a>
+    <a class="b sec" id="baixar" href="https://github.com/marco3079/som-do-celular/releases" target="_blank" rel="noopener" hidden>Baixar o app para Android</a>
   </section>
   <section>
     <h2>Arquivos de áudio ou vídeo</h2>
@@ -57,7 +59,9 @@ let chave = location.hash.slice(1);
 try { if (chave) sessionStorage.chave = chave; else chave = sessionStorage.chave || ''; } catch {}
 $('app').href = `somdocelular://${location.hostname}:${location.port || 443}/#${chave}`;
 
-let ctx, no, fonte, stream, ws, ligado = false, modoPost = false, nums = '', trava, tentativa;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const android = /Android/.test(navigator.userAgent);
+let ctx, no, fonte, stream, tipo = '', ws, ligado = false, modoPost = false, nums = '', trava, tentativa;
 const estado = (t, c = '') => { $('estado').textContent = t; $('estado').className = c; };
 
 async function preparar() {
@@ -135,7 +139,7 @@ async function ligar(novaFonte) {
   if (!ligado) { ligado = true; estado('Conectando…'); modoPost ? iniciarPost() : conectar(); }
   try { trava = await navigator.wakeLock.request('screen'); } catch {}
 }
-function soltarMic() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('mic').textContent = 'Ligar microfone'; }
+function soltarCaptura() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; tipo = ''; $('mic').textContent = 'Ligar microfone'; $('tudo').textContent = 'Enviar pelo navegador'; }
 function parar() {
   ligado = false;
   clearTimeout(tentativa);
@@ -143,7 +147,7 @@ function parar() {
   ws = null;
   if (fonte) fonte.disconnect();
   fonte = null;
-  soltarMic();
+  soltarCaptura();
   $('player').pause();
   if (trava) trava.release().catch(() => {});
   $('parar').hidden = true; $('nums').textContent = '';
@@ -156,21 +160,63 @@ function falhou(e) {
 }
 
 $('mic').onclick = async () => {
-  if (stream) return parar();
+  if (tipo === 'mic') return parar();
   try {
     await preparar();
+    soltarCaptura();
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     $('player').pause();
+    tipo = 'mic';
     $('mic').textContent = 'Desligar microfone';
     await ligar(ctx.createMediaStreamSource(stream));
-  } catch (e) { soltarMic(); falhou(e); }
+  } catch (e) { soltarCaptura(); falhou(e); }
+};
+
+// ---- todo o som, pelo compartilhamento de tela do navegador ----
+const podeTela = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+$('baixar').hidden = !android;
+if (!podeTela) {
+  $('tudo').hidden = true;
+  $('app').className = 'b';
+  $('tudoTexto').textContent = android
+    ? 'O navegador do Android não libera o som dos outros apps para páginas. O app faz isso.'
+    : 'Este navegador não libera o som dos outros apps para páginas.' + (ios ? ' Só o app consegue.' : '');
+}
+$('tudo').onclick = async () => {
+  if (tipo === 'tela') return parar();
+  try {
+    // As duas chamadas saem no mesmo toque: o navegador só as aceita logo após o gesto.
+    const pronto = preparar();
+    const s = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 1 },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      systemAudio: 'include'
+    });
+    if (!s.getAudioTracks().length) {
+      s.getTracks().forEach(t => t.stop());
+      estado(ios ? 'O iPhone compartilhou só a imagem, sem o som. Para todo o som, use o app.'
+        : android ? 'O Android compartilhou só a imagem, sem o som. Para todo o som, use o app.'
+        : 'Veio sem som. Tente de novo, escolha a tela inteira e marque a opção de compartilhar o áudio.', 'erro');
+      return;
+    }
+    await pronto;
+    $('player').pause();
+    soltarCaptura();
+    stream = s; tipo = 'tela';
+    $('tudo').textContent = 'Parar de enviar';
+    s.getTracks().forEach(t => { t.onended = () => { if (stream === s) parar(); }; });
+    await ligar(ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks())));
+  } catch (e) {
+    if (e.name === 'NotAllowedError') estado('Compartilhamento cancelado ou bloqueado pelo navegador.', 'erro');
+    else falhou(e);
+  }
 };
 
 let lista = [], faixa = 0, doArquivo;
 $('arqs').onchange = async e => {
   lista = [...e.target.files]; faixa = 0;
   if (!lista.length) return;
-  try { await preparar(); soltarMic(); await tocar(); } catch (x) { falhou(x); }
+  try { await preparar(); soltarCaptura(); await tocar(); } catch (x) { falhou(x); }
 };
 async function tocar() {
   const p = $('player');
@@ -182,7 +228,7 @@ async function tocar() {
   await p.play();
 }
 $('player').onended = () => { if (++faixa < lista.length) tocar().catch(falhou); };
-$('player').onplay = () => { if (doArquivo && fonte !== doArquivo) { soltarMic(); ligar(doArquivo); } };
+$('player').onplay = () => { if (doArquivo && fonte !== doArquivo) { soltarCaptura(); ligar(doArquivo); } };
 $('player').onerror = () => { if (lista.length) estado('O celular não conseguiu abrir este arquivo.', 'erro'); };
 
 document.addEventListener('visibilitychange', async () => {

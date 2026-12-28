@@ -13,7 +13,7 @@ O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 
 
 ## Usar
 
-1. Baixe `SomDoCelular.exe` em [Releases](../../releases) e abra. Na primeira vez, permita o acesso no Firewall do Windows, em **redes privadas**.
+1. Baixe `SomDoCelular.exe` em [Releases](../../releases) e abra. Na primeira vez, permita o acesso no Firewall do Windows, no tipo de rede que você usa (privada ou pública).
 2. Com o celular na mesma rede, aponte a câmera para o QR Code.
 3. O navegador avisa que a conexão não é particular, porque o certificado é criado no seu próprio PC. Avance para abrir a página.
 4. Escolha um arquivo, ligue o microfone ou toque em **Abrir no app**.
@@ -41,7 +41,7 @@ A isso se somam o Wi-Fi, a captura do celular (no iPhone, blocos de cerca de 23 
 
 ## Limites
 
-- Navegadores de celular não podem capturar o som de outros apps. Por isso existem os apps.
+- **Todo o som pelo navegador:** a página tenta pelo compartilhamento de tela e funciona quando o navegador entrega o áudio, como o Chrome e o Edge no Windows. Nos celulares, segundo a [tabela da MDN](https://developer.mozilla.org/docs/Web/API/MediaDevices/getDisplayMedia#browser_compatibility), o Chrome do Android não tem o recurso e o Safari do iOS 27 compartilha só a imagem. Neles, use o app.
 - Alguns apps, como streaming com proteção, bloqueiam a captura. Ligações não são capturadas.
 - Toca uma fonte por vez: a última a conectar assume.
 
