@@ -19,7 +19,6 @@ Um executável leve para Windows que recebe o som pela rede, por Bluetooth ou po
 
 </div>
 
-> [!IMPORTANT]
 > **Versão de testes.** O programa e a página foram testados no PC. Celulares reais, Bluetooth e entrada por cabo ainda não foram testados.
 
 ## Destaques
@@ -99,7 +98,7 @@ Medido no próprio PC, do envio até a saída de áudio, sem contar o atraso do 
 | Uso do PC | Tocando | Parado |
 |---|---|---|
 | Processador | cerca de 1% de um núcleo | 0% |
-| Memória | cerca de 60 MB | cerca de 50 MB |
+| Memória | cerca de 60 MB | cerca de 60 MB |
 
 O atraso total também inclui o Wi-Fi, a captura no celular e o fone. Por isso, 1 ms não é possível sem fio. Para reduzir ao máximo, ligue o PC no cabo de rede e use Wi-Fi de 5 GHz no celular.
 
