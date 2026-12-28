@@ -25,6 +25,8 @@ namespace SomDoCelular
         int conns;
         volatile bool stop;
         public int Port;
+        // Bluetooth: devolve o estado em JSON; o texto diz a ação ("", "sair" ou o número do aparelho).
+        public Func<string, string> Bluetooth = delegate { return "{}"; };
 
         public Server(Player p, string token, X509Certificate2 cert)
         {
@@ -125,6 +127,14 @@ namespace SomDoCelular
             int body = 0;
             if (h.TryGetValue("Content-Length", out len) && (!int.TryParse(len, out body) || body < 0 || body > MaxBody)) return false;
 
+            if (path == "/bt")
+            {
+                r.Skip(body);
+                if (!SameText(Get(args, "k"), token)) { Reply(s, "403 Forbidden", "text/plain", new byte[0]); return false; }
+                string act = parts[0] == "POST" ? Get(args, "c") : "";
+                Reply(s, "200 OK", "application/json", Encoding.ASCII.GetBytes(Bluetooth(act)));
+                return true;
+            }
             if (path == "/ws" || path == "/a")
             {
                 if (!SameText(Get(args, "k"), token)) { r.Skip(body); Reply(s, "403 Forbidden", "text/plain", new byte[0]); return false; }

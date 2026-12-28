@@ -39,6 +39,11 @@ audio{width:100%;margin-top:12px}
     <a class="b sec" id="app">Abrir no app</a>
     <a class="b sec" id="baixar" href="https://github.com/marco3079/som-do-celular/releases" target="_blank" rel="noopener" hidden>Baixar o app para Android</a>
   </section>
+  <section id="bt" hidden>
+    <h2>Bluetooth</h2>
+    <p id="btTexto"></p>
+    <div id="btBotoes"></div>
+  </section>
   <section>
     <h2>Arquivos de áudio ou vídeo</h2>
     <p>O som sai só no PC.</p>
@@ -230,6 +235,40 @@ async function tocar() {
 $('player').onended = () => { if (++faixa < lista.length) tocar().catch(falhou); };
 $('player').onplay = () => { if (doArquivo && fonte !== doArquivo) { soltarCaptura(); ligar(doArquivo); } };
 $('player').onerror = () => { if (lista.length) estado('O celular não conseguiu abrir este arquivo.', 'erro'); };
+
+// ---- Bluetooth: o PC vira a caixa de som; a página só mostra e comanda ----
+async function bluetooth(acao) {
+  let d;
+  try {
+    const r = await fetch(`/bt?k=${encodeURIComponent(chave)}${acao === undefined ? '' : '&c=' + acao}`, { method: acao === undefined ? 'GET' : 'POST' });
+    if (!r.ok) return;
+    d = await r.json();
+  } catch { return; }
+  if (!d.estado) return;
+  const ajustes = ios ? 'Ajustes > Bluetooth' : 'Configurações > Bluetooth';
+  $('bt').hidden = false;
+  $('btTexto').textContent = {
+    verificando: 'Verificando o Bluetooth do PC…',
+    antigo: 'O PC precisa do Windows 10 versão 2004 ou mais novo.',
+    sem: 'Toca todo o som do celular, sem app. Falta o Bluetooth no PC: ligue um adaptador USB Bluetooth nele.',
+    desligado: 'Ligue o Bluetooth nas configurações do Windows.',
+    conectando: 'Conectando… Aceite no celular se aparecer um pedido.',
+    conectado: `Todo o som de ${d.nome} está saindo no PC.`,
+    pronto: d.erro || (d.aparelhos.length ? 'Toque no nome deste celular para enviar todo o som ao PC.'
+      : `No PC, abra as configurações de Bluetooth. No celular, vá em ${ajustes} e escolha o nome do PC.`)
+  }[d.estado] || '';
+  const itens = d.estado === 'conectado' ? [['Desconectar', 'sair']] : d.estado === 'pronto' ? d.aparelhos.map((n, i) => [n, i]) : [];
+  const novo = JSON.stringify(itens);
+  if ($('btBotoes').dataset.itens === novo) return; // não recria botões à toa
+  $('btBotoes').dataset.itens = novo;
+  $('btBotoes').replaceChildren(...itens.map(([t, c]) => {
+    const b = document.createElement('button');
+    b.className = 'sec'; b.textContent = t;
+    b.onclick = () => bluetooth(c).then(() => setTimeout(bluetooth, 700));
+    return b;
+  }));
+}
+if (chave) { bluetooth(); setInterval(() => { if (!document.hidden) bluetooth(); }, 4000); }
 
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !ligado) return;

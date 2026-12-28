@@ -1,12 +1,13 @@
 # Som do Celular
 
-O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 50 KB, sem instalação, feito para ficar aberto durante o jogo.
+O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 70 KB, sem instalação, feito para ficar aberto durante o jogo.
 
 | Fonte | O que toca | Precisa de |
 |---|---|---|
 | **App Android** (10 ou mais novo) | Som de outros apps | APK |
 | **App iPhone** (iOS 16 ou mais novo) | Som de outros apps, pela Transmissão de Tela | App instalado |
 | **Página web** | Arquivos de áudio/vídeo e microfone | Só o navegador |
+| **Bluetooth** | Som de mídia de todos os apps, em iPhone e Android, sem app | Bluetooth no PC e Windows 10 2004 ou mais novo |
 | **Cabo** | Tudo que sai pela saída de fone | Entrada de áudio no PC |
 
 > **Ainda não testado em celulares reais.** O executável e a página foram testados no PC. Os apps compilam e passam nas verificações, mas falta o teste em aparelhos.
@@ -23,6 +24,18 @@ Fechar a janela mantém o programa perto do relógio. Para sair, clique no ícon
 O executável não tem assinatura digital, então o Windows pode mostrar o SmartScreen.
 
 **Fora de casa:** instale o [Tailscale](https://tailscale.com) no PC e no celular e escolha a rede Tailscale na janela. Não abra a porta no roteador.
+
+## Bluetooth
+
+O PC age como uma caixa de som Bluetooth.
+
+1. No PC, abra as configurações de Bluetooth do Windows. No celular, pareie com o nome do PC.
+2. Na janela do programa, escolha o celular e clique em **Conectar**. A página web também tem esse botão.
+3. Na próxima vez, o programa tenta reconectar sozinho.
+
+O som vai direto para a saída padrão do Windows: os controles **Tocar em**, **Volume** e **Buffer** não valem para ele. O atraso é o do Bluetooth, normalmente bem maior que o do Wi-Fi. Chamadas não passam, porque usam outro perfil Bluetooth.
+
+A conexão com um celular ainda não foi testada: o PC de desenvolvimento não tem adaptador.
 
 ## Atraso
 

@@ -13,7 +13,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Som do Celular")]
 [assembly: AssemblyProduct("Som do Celular")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace SomDoCelular
 {
@@ -109,6 +109,11 @@ namespace SomDoCelular
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         CableInput cable;
+        readonly Bt bt = new Bt();
+        readonly ComboBox btList = new ComboBox();
+        readonly Button btGo = new Button();
+        readonly Label btText = new Label();
+        int ticks;
         bool[,] qr;
         string url = "", lastDefault = "";
         bool quitting, loading = true;
@@ -121,7 +126,7 @@ namespace SomDoCelular
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(360, 652);
+            ClientSize = new Size(360, 728);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -142,17 +147,27 @@ namespace SomDoCelular
             Caption("Entrada por cabo", 16, 440, 200);
             Combo(input, 462);
 
-            Caption("Volume", 16, 500, 80);
-            Track(vol, 96, 496, 0, 100, cfg.Int("volume", 100, 0, 100));
-            Caption("Buffer mín.", 16, 534, 80);
-            Track(buf, 96, 530, 3, 60, cfg.Int("buffer", 5, 3, 60));
-            bufText.SetBounds(296, 534, 56, 20); bufText.ForeColor = Soft; Controls.Add(bufText);
+            Caption("Bluetooth: todo o som do celular", 16, 496, 328);
+            Combo(btList, 518);
+            btList.Width = 220;
+            btGo.SetBounds(244, 517, 100, 27);
+            btGo.FlatStyle = FlatStyle.Flat; btGo.BackColor = Card; btGo.FlatAppearance.BorderColor = Soft;
+            btGo.Click += delegate { BtClick(); };
+            Controls.Add(btGo);
+            btText.SetBounds(16, 548, 328, 20); btText.ForeColor = Soft; btText.AutoEllipsis = true;
+            Controls.Add(btText);
 
-            status.SetBounds(16, 572, 328, 24);
+            Caption("Volume", 16, 576, 80);
+            Track(vol, 96, 572, 0, 100, cfg.Int("volume", 100, 0, 100));
+            Caption("Buffer mín.", 16, 610, 80);
+            Track(buf, 96, 606, 3, 60, cfg.Int("buffer", 5, 3, 60));
+            bufText.SetBounds(296, 610, 56, 20); bufText.ForeColor = Soft; Controls.Add(bufText);
+
+            status.SetBounds(16, 648, 328, 24);
             status.Font = new Font("Segoe UI Semibold", 11f);
             status.AutoEllipsis = true;
             Controls.Add(status);
-            stats.SetBounds(16, 598, 328, 44); stats.ForeColor = Soft; Controls.Add(stats);
+            stats.SetBounds(16, 674, 328, 44); stats.ForeColor = Soft; Controls.Add(stats);
 
             foreach (var n in Net.All()) net.Items.Add(n);
             if (net.Items.Count == 0) net.Items.Add(new Net { Ip = IPAddress.Loopback, Label = "sem rede" });
@@ -186,6 +201,17 @@ namespace SomDoCelular
             buf.ValueChanged += delegate { ApplyTracks(); };
             ApplyTracks();
             loading = false;
+
+            bt.AutoId = cfg.Get("bluetooth", "");
+            bt.Changed += delegate { if (IsHandleCreated) BeginInvoke((Action)ShowBt); };
+            server.Bluetooth = act =>
+            {
+                if (act != "" && IsHandleCreated) BeginInvoke((Action)(() => BtAction(act)));
+                else if (bt.State != "conectado" && bt.State != "conectando") { var t = bt.Check(); }
+                return bt.Json();
+            };
+            ShowBt();
+            Shown += delegate { var t = bt.Check(); };
 
             tray.Icon = Icon; tray.Text = "Som do Celular"; tray.Visible = true;
             var menu = new ContextMenuStrip();
@@ -235,6 +261,42 @@ namespace SomDoCelular
             cfg.Set("buffer", buf.Value.ToString());
         }
 
+        void ShowBt()
+        {
+            string sel = btList.SelectedItem is BtDevice ? ((BtDevice)btList.SelectedItem).Id : bt.AutoId;
+            btList.Items.Clear();
+            foreach (var d in bt.Devices) { btList.Items.Add(d); if (d.Id == sel) btList.SelectedItem = d; }
+            if (btList.SelectedIndex < 0 && btList.Items.Count > 0) btList.SelectedIndex = 0;
+            bool on = bt.State == "conectado", any = btList.Items.Count > 0;
+            btList.Enabled = bt.State == "pronto" && any;
+            btGo.Enabled = bt.State != "conectando" && bt.State != "verificando" && bt.State != "antigo" && bt.State != "sem";
+            btGo.Text = on ? "Desconectar" : bt.State == "desligado" ? "Ligar" : any ? "Conectar" : "Parear";
+            btText.ForeColor = on ? Accent : Soft;
+            btText.Text = on ? "Tocando: " + bt.Connected
+                : bt.State == "sem" ? "Este PC está sem adaptador Bluetooth."
+                : bt.State == "desligado" ? "O Bluetooth do Windows está desligado."
+                : bt.State == "antigo" ? "Precisa do Windows 10 versão 2004 ou mais novo."
+                : bt.State == "conectando" ? "Conectando..."
+                : bt.State == "verificando" ? "Verificando..."
+                : bt.Error != "" ? bt.Error : any ? "Pronto para conectar." : "Pareie o celular nas configurações do Windows.";
+            if (on && cfg.Get("bluetooth", "") != bt.AutoId) cfg.Set("bluetooth", bt.AutoId);
+        }
+
+        void BtClick()
+        {
+            if (bt.State == "conectado") BtAction("sair");
+            else if (bt.State == "pronto" && btList.SelectedItem != null) BtAction(btList.SelectedIndex.ToString());
+            else System.Diagnostics.Process.Start("ms-settings:bluetooth");
+        }
+
+        void BtAction(string act)
+        {
+            int i;
+            var l = bt.Devices;
+            if (act == "sair") { bt.AutoId = ""; cfg.Set("bluetooth", ""); bt.Disconnect(); }
+            else if (int.TryParse(act, out i) && i >= 0 && i < l.Count) { var t = bt.Connect(l[i].Id); }
+        }
+
         void MakeUrl()
         {
             // O código vai depois do "#": o navegador nunca o envia em pedidos nem em Referer.
@@ -275,6 +337,7 @@ namespace SomDoCelular
                 if (err != "") tray.ShowBalloonTip(4000, Text, "Entrada por cabo: " + err, ToolTipIcon.Warning);
             }
             if (!Visible) return;
+            if (++ticks % 10 == 0) { var t = bt.Check(); } // adaptador ligado ou retirado
             string src = player.Source;
             status.ForeColor = src == "" ? Soft : Accent;
             status.Text = src == "" ? "Aguardando o celular" : src;
@@ -300,6 +363,8 @@ namespace SomDoCelular
             if (!quitting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
             tray.Visible = false;
             if (cable != null) cable.Stop();
+            server.Bluetooth = delegate { return "{}"; };
+            bt.Dispose();
             base.OnFormClosing(e);
         }
 
