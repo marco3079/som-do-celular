@@ -14,7 +14,7 @@ $comum = '/nologo', '/optimize+', '/unsafe', '/platform:x64', '/warn:4', '/codep
 & $csc @comum /target:winexe "/out:$out\SomDoCelular.exe" "/resource:$PSScriptRoot\web\index.html,index.html" "/resource:$PSScriptRoot\web\w.js,w.js" "/win32icon:$PSScriptRoot\icone.ico" "/win32manifest:$PSScriptRoot\app.manifest" $src
 if ($LASTEXITCODE) { throw 'Falha ao compilar' }
 if ($Teste) {
-    $lib = $src | Where-Object { $_ -notmatch '(App|Janela|Controles)\.cs$' }
+    $lib = $src | Where-Object { $_ -notmatch '(App|Janela|Controles|Telas|Menu)\.cs$' }
     & $csc @comum /target:exe "/out:$out\Teste.exe" $lib "$PSScriptRoot\teste\Teste.cs"
     if ($LASTEXITCODE) { throw 'Falha ao compilar o teste' }
 }

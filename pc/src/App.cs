@@ -15,7 +15,7 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Toca no PC o som do celular, pela rede, por cabo ou por Bluetooth.")]
 [assembly: AssemblyCompany("marco3079")]
 [assembly: AssemblyCopyright("https://github.com/marco3079/som-do-celular")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace SomDoCelular
 {
@@ -130,29 +130,64 @@ namespace SomDoCelular
                 if (!mine) { MessageBox.Show("O Som do Celular já está aberto. Procure o ícone perto do relógio."); return 1; }
 
                 var player = new Player { DeviceId = cfg.Get("saida", "") };
-                if (outName != null)
-                    foreach (var d in Devices.List(Devices.Render))
-                        if (d.Name.IndexOf(outName, StringComparison.OrdinalIgnoreCase) >= 0) player.DeviceId = d.Id;
-                Server server;
-                try
+                Server server = null;
+                Action<Action<string>> prepare = step =>
                 {
+                    step("Procurando dispositivos de áudio...");
+                    var outs = Devices.List(Devices.Render);
+                    if (outName != null)
+                        foreach (var d in outs)
+                            if (d.Name.IndexOf(outName, StringComparison.OrdinalIgnoreCase) >= 0) player.DeviceId = d.Id;
+                    step("Preparando a conexão segura...");
                     var ips = new List<IPAddress>();
                     foreach (var n in Net.All()) ips.Add(n.Ip);
-                    server = new Server(player, cfg.Get("codigo", ""), tls ? Certs.Load(cfg.Dir, ips) : null);
-                    server.Start(port);
-                }
-                catch (Exception e)
+                    var cert = tls ? Certs.Load(cfg.Dir, ips) : null;
+                    step("Abrindo a rede...");
+                    var s = new Server(player, cfg.Get("codigo", ""), cert);
+                    s.Start(port);
+                    server = s;
+                    player.Start();
+                };
+
+                var ctx = new ApplicationContext();
+                Exception error = null;
+                if (hidden)
                 {
-                    MessageBox.Show("Não consegui abrir a porta " + port + ".\n" + e.Message, "Som do Celular");
-                    return 2;
+                    try { prepare(delegate { }); } catch (Exception e) { error = e; }
+                    if (error == null)
+                    {
+                        var form = new MainForm(player, server, cfg, tls) { WindowState = FormWindowState.Minimized };
+                        form.Shown += delegate { form.Hide(); };
+                        ctx.MainForm = form;
+                        form.Show();
+                    }
                 }
-                player.Start();
-                var form = new MainForm(player, server, cfg, tls);
-                if (hidden) { form.WindowState = FormWindowState.Minimized; form.Shown += delegate { form.Hide(); }; }
-                Application.Run(form);
-                server.Stop();
+                else
+                {
+                    Carregamento load = null;
+                    load = new Carregamento(prepare, e =>
+                    {
+                        error = e;
+                        if (e == null)
+                        {
+                            // A janela aparece antes de a tela de carregamento sair, para não perder o foco.
+                            var form = new MainForm(player, server, cfg, tls);
+                            ctx.MainForm = form;
+                            form.Show();
+                            form.Activate();
+                        }
+                        load.Close();
+                    });
+                    ctx.MainForm = load;
+                    load.Show();
+                }
+                if (error == null) Application.Run(ctx);
+                if (error != null)
+                    MessageBox.Show("Não consegui iniciar na porta " + port + ".\n" + error.Message, "Som do Celular");
+                if (server != null) server.Stop();
                 player.Stop();
                 one.ReleaseMutex();
+                if (error != null) return 2;
             }
             if (Restart) Application.Restart();
             return 0;

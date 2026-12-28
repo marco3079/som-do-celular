@@ -32,15 +32,35 @@ audio{width:100%;margin-top:14px}
 #estado.erro{color:var(--erro)}#estado.erro::before{background:var(--erro)}
 #nums{font-variant-numeric:tabular-nums;font-size:14px}
 #nums:empty{display:none}
-[role=tablist]{display:flex;border-bottom:1px solid var(--linha);margin:20px 0 16px}
-[role=tab]{flex:1 1 auto;width:auto;min-width:0;min-height:46px;margin:0 0 -1px;padding:8px 4px;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:15px;background:none;color:var(--suave)}
+#carga{position:fixed;inset:0;z-index:1;background:var(--fundo);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#carga svg{width:72px;height:72px;fill:var(--verde)}
+#carga h2{font-size:21px;margin:18px 0 6px}
+#carga button{max-width:320px}
+#carga rect{transform-box:fill-box;transform-origin:center}
+#carga rect:nth-child(1){transform:scaleY(.4)}#carga rect:nth-child(2){transform:scaleY(.75)}#carga rect:nth-child(4){transform:scaleY(.6)}#carga rect:nth-child(5){transform:scaleY(.3)}
+#carga.anda rect{animation:onda 1s ease-in-out infinite alternate}
+#carga rect:nth-child(2){animation-delay:-.8s}#carga rect:nth-child(3){animation-delay:-.6s}#carga rect:nth-child(4){animation-delay:-.4s}#carga rect:nth-child(5){animation-delay:-.2s}
+@keyframes onda{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){#carga.anda rect{animation:none}}
+.modo{display:flex;align-items:center;gap:16px;margin:0 0 10px;padding:14px 18px;min-height:74px;background:var(--cartao);border-color:var(--linha);color:var(--texto);text-align:left}
+.modo svg{width:28px;height:28px;flex:none;fill:none;stroke:var(--verde);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.modo b,.modo small{display:block;font-weight:600}
+.modo small{font-size:14px;font-weight:400;color:var(--suave)}
+[role=tablist]{display:flex;overflow-x:auto;border-bottom:1px solid var(--linha);margin:20px 0 16px}
+[role=tab]{flex:1 1 auto;width:auto;min-width:0;min-height:46px;margin:0;padding:8px 5px;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:14px;background:none;color:var(--suave)}
 [role=tab][aria-selected=true]{border-color:var(--verde);color:var(--texto)}
 #versao{font-size:14px;margin-top:20px;text-align:center}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
+<div id="carga" class="anda" role="status">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="4" height="24"/><rect x="8" y="4" width="4" height="24"/><rect x="14" y="4" width="4" height="24"/><rect x="20" y="4" width="4" height="24"/><rect x="26" y="4" width="4" height="24"/></svg>
+  <h2 id="cargaTitulo">Som do Celular</h2>
+  <p id="cargaTexto">Procurando o PC…</p>
+  <button id="cargaBotao" hidden>Tentar de novo</button>
+</div>
+<main id="principal" inert>
   <header>
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 11h4v10H2zM8 5h4v22H8zM14 1h4v30h-4zM20 7h4v18h-4zM26 12h4v8h-4z"/></svg>
     <h1>Som do Celular</h1>
@@ -54,13 +74,20 @@ audio{width:100%;margin-top:14px}
   </div>
 
   <div role="tablist" aria-label="Modo de uso">
+    <button role="tab" id="t-inicio" aria-controls="p-inicio">Início</button>
     <button role="tab" id="t-tudo" aria-controls="p-tudo">Tudo</button>
     <button role="tab" id="t-arquivos" aria-controls="p-arquivos">Arquivos</button>
     <button role="tab" id="t-mic" aria-controls="p-mic">Microfone</button>
     <button role="tab" id="t-bt" aria-controls="p-bt">Bluetooth</button>
   </div>
 
-  <section role="tabpanel" id="p-tudo" aria-labelledby="t-tudo">
+  <div role="tabpanel" id="p-inicio" aria-labelledby="t-inicio">
+    <button class="modo" data-aba="t-tudo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13a17 17 0 0 1 24 0M9 18a10 10 0 0 1 14 0"/><circle cx="16" cy="24" r="1.5"/></svg><span><b>Todo o som do celular</b><small>Som dos outros apps</small></span></button>
+    <button class="modo" data-aba="t-arquivos"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 24V7l14-3v17"/><circle cx="8.5" cy="24" r="3.5"/><circle cx="22.5" cy="21" r="3.5"/></svg><span><b>Arquivos</b><small>Áudio e vídeo guardados no celular</small></span></button>
+    <button class="modo" data-aba="t-mic"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="3" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v5"/></svg><span><b>Microfone</b><small>Fale pelo celular e ouça no PC</small></span></button>
+    <button class="modo" data-aba="t-bt"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 10l16 12-8 7V3l8 7L8 22"/></svg><span><b>Bluetooth</b><small id="btResumo">Todo o som, sem app</small></span></button>
+  </div>
+  <section role="tabpanel" id="p-tudo" aria-labelledby="t-tudo" hidden>
     <h2>Todo o som do celular</h2>
     <p id="tudoTexto">O navegador vai pedir para compartilhar a tela. Só o som é enviado; a imagem é descartada.</p>
     <button id="tudo">Enviar pelo navegador</button>
@@ -122,7 +149,6 @@ function abrir(a) {
     b.tabIndex = b === a ? 0 : -1;
     $(b.getAttribute('aria-controls')).hidden = b !== a;
   }
-  try { localStorage.aba = a.id; } catch {}
 }
 abas.forEach((a, i) => {
   a.onclick = () => abrir(a);
@@ -131,7 +157,8 @@ abas.forEach((a, i) => {
     if (d) { const b = abas[(i + d + abas.length) % abas.length]; abrir(b); b.focus(); }
   };
 });
-{ let id; try { id = localStorage.aba; } catch {} abrir(abas.find(a => a.id === id) || abas[0]); }
+for (const m of document.querySelectorAll('.modo')) m.onclick = () => { abrir($(m.dataset.aba)); $(m.dataset.aba).focus(); };
+abrir(abas[0]);
 
 // ---- transporte: WebSocket; se o navegador recusar, POST contínuo ----
 function conectar() {
@@ -306,6 +333,7 @@ async function bluetooth(acao) {
     pronto: d.erro || (d.aparelhos.length ? 'Toque no nome deste celular para enviar todo o som ao PC.'
       : `No PC, abra as configurações de Bluetooth. No celular, vá em ${ajustes} e escolha o nome do PC.`)
   }[d.estado] || '';
+  $('btResumo').textContent = { sem: 'Falta o Bluetooth no PC', desligado: 'Desligado no PC', antigo: 'O Windows do PC não aceita', conectando: 'Conectando…', conectado: `Tocando: ${d.nome}` }[d.estado] || 'Todo o som, sem app';
   const itens = d.estado === 'conectado' ? [['Desconectar', 'sair']] : d.estado === 'pronto' ? d.aparelhos.map((n, i) => [n, i]) : [];
   const novo = JSON.stringify(itens);
   if ($('btBotoes').dataset.itens === novo) return; // não recria botões à toa
@@ -343,20 +371,40 @@ async function versao() {
 }
 $('recarregar').onclick = () => location.reload();
 $('versao').textContent = 'Versão ' + VERSAO;
-if (chave) {
+
+// ---- carregamento: só mostra a tela principal depois de falar com o PC ----
+function parado(titulo, texto) {
+  $('carga').className = '';
+  $('cargaTitulo').textContent = titulo; $('cargaTexto').textContent = texto;
+  $('cargaBotao').hidden = !chave;
+}
+async function carregar() {
+  $('carga').className = 'anda';
+  $('cargaTitulo').textContent = 'Som do Celular'; $('cargaTexto').textContent = 'Procurando o PC…';
+  $('cargaBotao').hidden = true;
+  const corte = new AbortController(), prazo = setTimeout(() => corte.abort(), 8000);
+  try {
+    const [r] = await Promise.all([fetch(`/versao?k=${encodeURIComponent(chave)}`, { signal: corte.signal }), new Promise(f => setTimeout(f, 500))]);
+    if (r.status === 403) return parado('Código inválido', 'Leia de novo o QR Code que aparece no PC.');
+    if (!r.ok) throw 0;
+  } catch { return parado('PC não encontrado', 'Confira se o programa está aberto no PC e se o celular está na mesma rede.'); }
+  finally { clearTimeout(prazo); }
+  $('carga').hidden = true;
+  $('principal').inert = false;
   bluetooth(); versao();
   setInterval(() => { if (!document.hidden) bluetooth(); }, 4000);
   setInterval(() => { if (!document.hidden) versao(); }, 60000);
   setTimeout(versao, 5000);
 }
+$('cargaBotao').onclick = carregar;
+if (chave) carregar(); else parado('Falta o código', 'Leia o QR Code que aparece no PC.');
 
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !ligado) return;
   try { trava = await navigator.wakeLock.request('screen'); } catch {}
 });
 
-if (!chave) estado('Leia o QR Code que aparece no PC.', 'erro');
-else if (!window.isSecureContext) estado('Abra pelo endereço https mostrado no PC.', 'erro');
+if (!window.isSecureContext) estado('Abra pelo endereço https mostrado no PC.', 'erro');
 </script>
 </body>
 </html>

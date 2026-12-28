@@ -1,4 +1,4 @@
-// Janela principal: uma aba por modo de uso à esquerda, a saída no PC à direita.
+// Janela: a tela principal mostra os modos de uso; cada modo tem sua aba, com a saída no PC à direita.
 using System;
 using System.Drawing;
 using System.Net;
@@ -19,8 +19,11 @@ namespace SomDoCelular
         readonly Versao versao = new Versao();
         CableInput cable;
 
-        readonly Aba[] tabs = new Aba[3];
-        readonly Cartao[] pages = new Cartao[3];
+        readonly Aba[] tabs = new Aba[4];
+        readonly Panel[] pages = new Panel[4]; // início, rede, Bluetooth, cabo
+        readonly Cartao outCard = new Cartao();
+        readonly Modo[] modes = new Modo[3];
+        readonly Label nowText = new Label(), nowInfo = new Label();
         readonly Lista net = new Lista(), dev = new Lista(), input = new Lista(), btList = new Lista();
         readonly LinkLabel link = new LinkLabel(), verText = new LinkLabel();
         readonly Label status = new Label(), stats = new Label(), btText = new Label(), volText = new Label(), bufText = new Label();
@@ -55,23 +58,41 @@ namespace SomDoCelular
             status.TextAlign = ContentAlignment.MiddleRight; status.AutoEllipsis = true;
             Put(this, status, 312, 20, 400, 30);
 
-            string[] names = { "Wi-Fi / rede", "Bluetooth", "Cabo" };
-            for (int i = 0; i < 3; i++)
+            string[] names = { "Início", "Wi-Fi / rede", "Bluetooth", "Cabo" };
+            for (int i = 0; i < 4; i++)
             {
                 int n = i;
-                pages[i] = new Cartao { Visible = false };
-                Put(this, pages[i], 24, 126, 336, 384);
+                pages[i] = i == 0 ? new Panel() : new Cartao();
+                pages[i].Visible = false;
+                Put(this, pages[i], 24, 126, i == 0 ? 688 : 336, 384);
                 tabs[i] = new Aba { Text = names[i] };
                 Put(this, tabs[i], 24 + i * 112, 68, 108, 40);
                 tabs[i].CheckedChanged += delegate
                 {
                     pages[n].Visible = tabs[n].Checked;
-                    if (tabs[n].Checked && !loading) cfg.Set("aba", n.ToString());
+                    outCard.Visible = !tabs[0].Checked;
                 };
             }
 
+            // Tela principal
+            string[] about = { "Leia o QR Code com a câmera e envie o som pela página ou pelo app.", "Todo o som de mídia do celular, sem instalar app.", "O som da saída de fone, sem usar a rede." };
+            for (int i = 0; i < 3; i++)
+            {
+                int n = i + 1;
+                modes[i] = new Modo(i, names[n], about[i]);
+                modes[i].Click += delegate { tabs[n].Checked = true; tabs[n].Focus(); };
+                Put(pages[0], modes[i], i * 235, 0, 218, 220);
+            }
+            var now = new Cartao();
+            Put(pages[0], now, 0, 238, 688, 146);
+            Title(now, "Agora");
+            nowText.Font = new Font("Segoe UI Semibold", 13f); nowText.AutoEllipsis = true; nowText.UseMnemonic = false;
+            Put(now, nowText, 17, 46, 654, 30);
+            nowInfo.ForeColor = Tema.Soft; nowInfo.AutoEllipsis = true; nowInfo.UseMnemonic = false;
+            Put(now, nowInfo, 17, 82, 654, 46);
+
             // Rede
-            var a = pages[0];
+            Panel a = pages[1];
             Title(a, "Conectar pela rede");
             Note(a, "Aponte a câmera do celular para o código.", 40, 20);
             a.Paint += PaintQr;
@@ -81,7 +102,7 @@ namespace SomDoCelular
             Put(a, net, 20, 340, 296, 30);
 
             // Bluetooth
-            a = pages[1];
+            a = pages[2];
             Title(a, "Conectar por Bluetooth");
             Note(a, "Toca todo o som de mídia do celular, sem app.\n\n1. Pareie o celular com este PC no Windows.\n2. Escolha o celular abaixo e conecte.\n\nO som sai no dispositivo padrão do Windows, sem usar as opções ao lado.", 40, 140);
             Note(a, "Celular", 190, 20);
@@ -92,14 +113,14 @@ namespace SomDoCelular
             Put(a, btText, 17, 300, 296, 60);
 
             // Cabo
-            a = pages[2];
+            a = pages[3];
             Title(a, "Conectar por cabo");
             Note(a, "Toca o que sai pela saída de fone do celular.\n\n1. Ligue o cabo na entrada de áudio do PC.\n2. Escolha essa entrada abaixo.", 40, 100);
             Note(a, "Entrada de áudio", 150, 20);
             Put(a, input, 20, 172, 296, 30);
 
             // Saída, comum a todos os modos
-            a = new Cartao();
+            a = outCard;
             Put(this, a, 376, 126, 336, 384);
             Title(a, "Saída no PC");
             Note(a, "Tocar em", 48, 20);
@@ -126,7 +147,7 @@ namespace SomDoCelular
 
             net.SelectedIndexChanged += delegate { if (net.SelectedItem != null) MakeUrl(); };
             LoadDevices();
-            tabs[cfg.Int("aba", 0, 0, 2)].Checked = true;
+            tabs[0].Checked = true;
             dev.SelectedIndexChanged += delegate
             {
                 if (loading) return;
@@ -161,11 +182,7 @@ namespace SomDoCelular
             Shown += delegate { var t = bt.Check(); versao.Check(); nextCheck = DateTime.UtcNow.AddDays(1); };
 
             tray.Icon = Icon; tray.Text = "Som do Celular"; tray.Visible = true;
-            var menu = new ContextMenuStrip();
-            menu.Items.Add("Abrir", null, delegate { Reveal(); });
-            menu.Items.Add("Trocar código de acesso", null, delegate { ChangeCode(); });
-            menu.Items.Add("Sair", null, delegate { quitting = true; Close(); });
-            tray.ContextMenuStrip = menu;
+            MakeMenu();
             tray.DoubleClick += delegate { Reveal(); };
 
             timer.Interval = 500;
@@ -314,7 +331,7 @@ namespace SomDoCelular
             url = scheme + "://" + ((Net)net.SelectedItem).Ip + ":" + server.Port + "/#" + cfg.Get("codigo", "");
             link.Text = scheme + "://" + ((Net)net.SelectedItem).Ip + ":" + server.Port;
             qr = Qr.Encode(url);
-            pages[0].Invalidate();
+            pages[1].Invalidate();
         }
 
         void ChangeCode()
@@ -358,6 +375,91 @@ namespace SomDoCelular
             status.Text = "●  " + (viaBt ? "Bluetooth: " + bt.Connected : src == "" ? "Aguardando o celular" : src);
             stats.Text = player.Error != "" ? player.Error : viaBt ? "Tocando direto pelo Windows." : src == "" ? "Nada tocando." :
                 string.Format("Buffer: {0:0.0} ms\nSaída: {1:0.0} ms\nCortes: {2}\nSem contar o celular e a rede.", player.BufferMs, player.OutputMs, player.Underruns);
+            if (pages[0].Visible) ShowHome(src, viaBt);
+        }
+
+        void ShowHome(string src, bool viaBt)
+        {
+            bool cabo = cable != null, rede = src != "" && !cabo;
+            modes[0].Show(rede ? "Tocando" : "Pronto", rede);
+            modes[1].Show(viaBt ? "Tocando" : bt.State == "conectado" ? "Conectado" : bt.State == "sem" ? "Sem adaptador no PC" : bt.State == "desligado" ? "Desligado no Windows"
+                : bt.State == "antigo" ? "Windows sem suporte" : bt.State == "conectando" ? "Conectando..." : bt.State == "verificando" ? "Verificando..."
+                : btList.Items.Count > 0 ? "Pronto para conectar" : "Nenhum celular pareado", bt.State == "conectado");
+            modes[2].Show(cabo ? "Tocando" : "Entrada desligada", cabo);
+
+            nowText.ForeColor = src == "" && !viaBt ? Tema.Ink : Tema.Accent;
+            nowText.Text = viaBt ? "Bluetooth: " + bt.Connected : src == "" ? "Aguardando o celular" : src;
+            nowInfo.Text = player.Error != "" ? player.Error
+                : viaBt ? "Tocando direto pelo Windows, no dispositivo padrão."
+                : src == "" ? "Escolha acima como ligar o celular ao PC.\nSaída: " + dev.SelectedItem
+                : string.Format("Saída: {0} · Volume {1}%\nBuffer {2:0.0} ms + saída {3:0.0} ms · cortes: {4}", dev.SelectedItem, vol.Value, player.BufferMs, player.OutputMs, player.Underruns);
+        }
+
+        // ---- menu do ícone perto do relógio ----
+        void MakeMenu()
+        {
+            var menu = new ContextMenuStrip { Renderer = new VisualMenu(), Font = Font, ShowImageMargin = true, ShowCheckMargin = false };
+            var title = new ItemTitulo("Som do Celular");
+            title.Click += delegate { Reveal(); };
+            var pc = new ToolStripMenuItem("", null, delegate { Clipboard.SetText(url); tray.ShowBalloonTip(3000, Text, "Link copiado. Ele dá acesso ao som deste PC: não compartilhe.", ToolTipIcon.Info); });
+            pc.ToolTipText = "Copiar o link de acesso";
+            var modes = Sub("Conectar o celular");
+            for (int i = 1; i < tabs.Length; i++)
+            {
+                int n = i;
+                modes.DropDownItems.Add(tabs[i].Text, null, delegate { tabs[n].Checked = true; Reveal(); });
+            }
+            var outs = Sub("Tocar em");
+            var vols = Sub("Volume");
+            var pref = Sub("Preferências");
+            pref.DropDownItems.Add("Atualizar dispositivos", null, delegate { RefreshAll(); });
+            pref.DropDownItems.Add("Trocar código de acesso...", null, delegate { ChangeCode(); });
+            var ver = pref.DropDownItems.Add("", null, delegate { if (versao.State == "nova") System.Diagnostics.Process.Start(versao.Page); else versao.Check(); });
+
+            menu.Items.AddRange(new ToolStripItem[] { title, new ToolStripSeparator(), pc, modes, new ToolStripSeparator(), outs, vols, new ToolStripSeparator(), pref });
+            menu.Items.Add("Sobre...", null, delegate { About(); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Sair", null, delegate { quitting = true; Close(); });
+            foreach (ToolStripItem i in menu.Items) if (i is ToolStripMenuItem && i != title) i.Padding = new Padding(0, 3, 0, 3);
+
+            // Tudo é relido ao abrir, então o menu nunca mostra um estado antigo.
+            menu.Opening += delegate
+            {
+                bool viaBt = player.Source == "" && bt.State == "conectado";
+                title.Checked = player.Source != "" || viaBt;
+                title.State = viaBt ? "Bluetooth: " + bt.Connected : title.Checked ? player.Source : "Aguardando o celular";
+                pc.Text = "Este PC: " + Environment.MachineName + " (" + ((Net)net.SelectedItem).Ip + ")";
+                ver.Text = versao.State == "nova" ? "Baixar a versão " + versao.Nova : "Verificar versão";
+                outs.DropDownItems.Clear(); vols.DropDownItems.Clear();
+                for (int i = 0; i < dev.Items.Count; i++)
+                {
+                    int n = i;
+                    outs.DropDownItems.Add(new ToolStripMenuItem(dev.Items[i].ToString().Replace("&", "&&"), null, delegate { dev.SelectedIndex = n; }) { Checked = i == dev.SelectedIndex });
+                }
+                foreach (int v in new[] { 100, 75, 50, 25, 0 })
+                {
+                    int n = v;
+                    vols.DropDownItems.Add(new ToolStripMenuItem(v == 0 ? "Mudo" : v + "%", null, delegate { vol.Value = n; }) { Checked = v == vol.Value });
+                }
+            };
+            tray.ContextMenuStrip = menu;
+            // Botão esquerdo abre o mesmo menu; só este método interno o fecha ao clicar fora.
+            var show = typeof(NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            tray.MouseUp += (o, e) => { if (e.Button == MouseButtons.Left && show != null) show.Invoke(tray, null); };
+        }
+
+        static ToolStripMenuItem Sub(string t)
+        {
+            var m = new ToolStripMenuItem(t);
+            ((ToolStripDropDownMenu)m.DropDown).Renderer = new VisualMenu();
+            return m;
+        }
+
+        void About()
+        {
+            if (MessageBox.Show("Som do Celular " + Versao.Texto + "\n\nToca no PC o som do celular, pela rede, por Bluetooth ou por cabo.\n\nAbrir a página do projeto no GitHub?",
+                "Sobre", MessageBoxButtons.YesNo, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+                System.Diagnostics.Process.Start("https://github.com/marco3079/som-do-celular");
         }
 
         // ---- desenho ----
@@ -378,7 +480,7 @@ namespace SomDoCelular
             float k = e.Graphics.DpiX / 96f;
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
             int cell = Math.Max(2, (int)(246 * k) / 41);
-            int side = cell * 41, x = (pages[0].ClientSize.Width - side) / 2, y = (int)(64 * k);
+            int side = cell * 41, x = (pages[1].ClientSize.Width - side) / 2, y = (int)(64 * k);
             e.Graphics.FillRectangle(Brushes.White, x, y, side, side);
             for (int r = 0; r < 33; r++)
                 for (int c = 0; c < 33; c++)
@@ -403,18 +505,20 @@ namespace SomDoCelular
             base.OnFormClosing(e);
         }
 
-        static void Bars(Graphics g)
+        // t em segundos anima as barras; negativo desenha o ícone parado.
+        public static void Bars(Graphics g, float t = -1)
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using (var a = new SolidBrush(Tema.Accent))
                 for (int i = 0; i < 5; i++)
                 {
-                    int h = new[] { 10, 22, 30, 18, 8 }[i];
+                    float h = new[] { 10, 22, 30, 18, 8 }[i];
+                    if (t >= 0) h = 8 + 22 * (float)Math.Pow(Math.Sin(t * 3.2 - i * 0.6), 2);
                     g.FillRectangle(a, 2 + i * 6, 16 - h / 2, 4, h);
                 }
         }
 
-        static Icon MakeIcon()
+        public static Icon MakeIcon()
         {
             using (var b = new Bitmap(32, 32))
             using (var g = Graphics.FromImage(b)) { Bars(g); return Icon.FromHandle(b.GetHicon()); }

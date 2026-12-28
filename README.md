@@ -1,6 +1,6 @@
 # Som do Celular
 
-O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 95 KB, sem instalação, feito para ficar aberto durante o jogo.
+O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 115 KB, sem instalação, feito para ficar aberto durante o jogo.
 
 | Fonte | O que toca | Precisa de |
 |---|---|---|
@@ -19,13 +19,13 @@ O som do celular sai no PC, pela rede. No Windows é um executável de cerca de 
 3. O navegador avisa que a conexão não é particular, porque o certificado é criado no seu próprio PC. Avance para abrir a página.
 4. Escolha um arquivo, ligue o microfone ou toque em **Abrir no app**.
 
-A janela tem uma aba para cada modo: **Wi-Fi / rede**, **Bluetooth** e **Cabo**. A página também separa os modos em abas; trocar de aba não interrompe o som.
+A tela principal mostra os modos de uso e o que está tocando. Clique em um deles ou use as abas: **Wi-Fi / rede**, **Bluetooth** e **Cabo**. A página também separa os modos em abas; trocar de aba não interrompe o som.
 
 **Ligou um fone, cabo, adaptador ou mudou de rede?** Clique em **Atualizar dispositivos**. O que estava escolhido continua escolhido.
 
 **Versão nova:** o programa consulta o GitHub ao abrir e uma vez por dia. Se houver uma nova, aparece um link no rodapé da janela; ele não baixa nada sozinho.
 
-Fechar a janela mantém o programa perto do relógio. Para sair, clique no ícone com o botão direito.
+Fechar a janela mantém o programa perto do relógio. Clique no ícone para abrir o menu: conectar o celular, escolher a saída e o volume, preferências e sair.
 
 **O navegador ou o Windows bloqueou o download?** O executável ainda não tem assinatura digital, então o Chrome, o Edge e o SmartScreen avisam que o arquivo é pouco conhecido. Isso é diferente de detectar vírus. Não desligue o antivírus: confira o SHA-256 informado na página da versão ou [compile você mesmo](#compilar), o que leva alguns segundos.
 
@@ -70,7 +70,7 @@ A isso se somam o Wi-Fi, a captura do celular (no iPhone, blocos de cerca de 23 
 
 ## Segurança
 
-- Só toca quem tem o código do QR. Para trocá-lo: ícone perto do relógio → **Trocar código de acesso**.
+- Só toca quem tem o código do QR. Para trocá-lo: ícone perto do relógio → **Preferências** → **Trocar código de acesso**.
 - A página usa HTTPS. Os apps autenticam cada pacote com HMAC-SHA256, mas **o áudio deles não é criptografado**: em rede pública, use o Tailscale.
 - O áudio não passa por servidores. A única consulta externa é a verificação de versão no GitHub. Veja a [política de privacidade](PRIVACIDADE.md).
 
