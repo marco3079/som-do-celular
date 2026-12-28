@@ -1,0 +1,9 @@
+version: 1
+bundleID: com.marco3079.somdocelular
+product: SomDoCelular
+infoPath: ios/App-Info.plist
+iconPath: ios/icone.png
+extensions:
+  - product: Transmissao
+    bundleID: com.marco3079.somdocelular.transmissao
+    infoPath: ios/Transmissao-Info.plist

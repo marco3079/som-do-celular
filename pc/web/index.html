@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12141a">
+<title>Som do Celular</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12141a;color:#eceef3;font:16px/1.45 system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 20px 32px;display:flex;justify-content:center}
+main{width:100%;max-width:420px}
+h1{font-size:22px;margin:0 0 4px}
+p{margin:0;color:#a0a6b4}
+section{background:#1e212a;border-radius:14px;padding:16px;margin-top:16px}
+h2{font-size:17px;margin:0 0 4px}
+button,.b{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:10px;background:#5ed6a0;color:#0c1a13;font:600 16px system-ui,sans-serif;text-align:center;text-decoration:none;padding:13px;cursor:pointer}
+button.sec,.b.sec{background:#2c303c;color:#eceef3}
+button:focus-visible,.b:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:2px}
+label.b input{position:absolute;opacity:0;width:1px;height:1px}
+label.b{position:relative}
+audio{width:100%;margin-top:12px}
+#estado{font-weight:600;margin-top:14px;color:#a0a6b4}
+#estado.on{color:#5ed6a0}#estado.erro{color:#ff9c8f}
+#nums{font-variant-numeric:tabular-nums;font-size:14px;min-height:1.45em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Som do Celular</h1>
+  <p>Escolha o que tocar no PC.</p>
+  <div id="estado" role="status">Pronto para conectar</div>
+  <p id="nums"></p>
+
+  <section>
+    <h2>Todo o som do celular</h2>
+    <p>Precisa do app instalado: o navegador não pode capturar o som de outros apps.</p>
+    <a class="b" id="app">Abrir no app</a>
+  </section>
+  <section>
+    <h2>Arquivos de áudio ou vídeo</h2>
+    <p>O som sai só no PC.</p>
+    <label class="b sec">Escolher arquivos<input id="arqs" type="file" accept="audio/*,video/*" multiple></label>
+    <audio id="player" controls hidden></audio>
+  </section>
+  <section>
+    <h2>Microfone</h2>
+    <p>Use fone no PC para não dar microfonia.</p>
+    <button class="sec" id="mic">Ligar microfone</button>
+  </section>
+  <button class="sec" id="parar" hidden>Parar</button>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let chave = location.hash.slice(1);
+try { if (chave) sessionStorage.chave = chave; else chave = sessionStorage.chave || ''; } catch {}
+$('app').href = `somdocelular://${location.hostname}:${location.port || 443}/#${chave}`;
+
+let ctx, no, fonte, stream, ws, ligado = false, modoPost = false, nums = '', trava, tentativa;
+const estado = (t, c = '') => { $('estado').textContent = t; $('estado').className = c; };
+
+async function preparar() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive' });
+    ctx.onstatechange = () => { if (ligado && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  }
+  await ctx.resume();
+  if (!no) {
+    await ctx.audioWorklet.addModule('/w.js');
+    no = new AudioWorkletNode(ctx, 'envio', { numberOfOutputs: 1 });
+    no.connect(ctx.destination); // saída muda, só mantém o processamento ativo
+    no.port.onmessage = e => enviar(e.data);
+  }
+}
+
+// ---- transporte: WebSocket; se o navegador recusar, POST contínuo ----
+function conectar() {
+  clearTimeout(tentativa);
+  if (!ligado || modoPost) return;
+  let abriu = false;
+  const s = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?k=${encodeURIComponent(chave)}&r=${ctx.sampleRate}`);
+  s.binaryType = 'arraybuffer';
+  s.onopen = () => { abriu = true; estado('Tocando no PC', 'on'); };
+  s.onmessage = e => { const p = e.data.split('|'); mostrar(performance.now() - p[0], p[1], p[2], p[3]); };
+  s.onclose = e => {
+    if (ws !== s || !ligado) return;
+    if (e.code === 4000) { parar(); estado('Outro aparelho assumiu o som'); return; }
+    if (!abriu) { modoPost = true; iniciarPost(); return; }
+    estado('Reconectando…');
+    tentativa = setTimeout(conectar, 700);
+  };
+}
+setInterval(() => { if (ws && ws.readyState === 1) ws.send(String(performance.now())); }, 1000);
+
+let fila = [], ocupado = false, inicio = false, sessao = '';
+function iniciarPost() { fila = []; inicio = true; sessao = Math.random().toString(36).slice(2); }
+async function escoar() {
+  if (ocupado || !fila.length || !ligado) return;
+  ocupado = true;
+  const t = performance.now(), i = inicio ? 1 : 0, corpo = new Blob(fila);
+  fila = [];
+  try {
+    const r = await fetch(`/a?k=${encodeURIComponent(chave)}&r=${ctx.sampleRate}&s=${sessao}&i=${i}`, { method: 'POST', body: corpo });
+    if (r.status === 403) { parar(); estado('Código inválido. Leia o QR Code do PC de novo.', 'erro'); return; }
+    if (r.status === 409) { parar(); estado('Outro aparelho assumiu o som'); return; }
+    inicio = false;
+    estado('Tocando no PC', 'on');
+    mostrar(performance.now() - t, ...(await r.text()).split('|'));
+  } catch {
+    estado('Sem conexão com o PC. Tentando de novo…', 'erro');
+    await new Promise(r => setTimeout(r, 700));
+    inicio = true;
+  } finally { ocupado = false; if (fila.length) escoar(); }
+}
+
+function enviar(b) {
+  if (!ligado) return;
+  if (modoPost) { fila.push(b); if (fila.length > 16) fila.shift(); escoar(); }
+  else if (ws && ws.readyState === 1 && ws.bufferedAmount < 8192) ws.send(b); // rede travada: descarta em vez de atrasar
+}
+
+function mostrar(ida, buf, saida, cortes) {
+  const captura = (ctx.baseLatency || 0) * 1000 + 256000 / ctx.sampleRate;
+  const total = captura + ida / 2 + +buf + +saida;
+  $('nums').textContent = `Atraso estimado: ${total.toFixed(0)} ms · cortes: ${cortes}`;
+}
+
+// ---- fontes ----
+async function ligar(novaFonte) {
+  if (fonte) fonte.disconnect();
+  fonte = novaFonte;
+  fonte.connect(no);
+  $('parar').hidden = false;
+  if (!ligado) { ligado = true; estado('Conectando…'); modoPost ? iniciarPost() : conectar(); }
+  try { trava = await navigator.wakeLock.request('screen'); } catch {}
+}
+function soltarMic() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('mic').textContent = 'Ligar microfone'; }
+function parar() {
+  ligado = false;
+  clearTimeout(tentativa);
+  if (ws) ws.close();
+  ws = null;
+  if (fonte) fonte.disconnect();
+  fonte = null;
+  soltarMic();
+  $('player').pause();
+  if (trava) trava.release().catch(() => {});
+  $('parar').hidden = true; $('nums').textContent = '';
+  estado('Parado');
+}
+$('parar').onclick = parar;
+
+function falhou(e) {
+  estado(e.name === 'NotAllowedError' ? 'Permita o microfone nas configurações do navegador.' : 'Não deu certo: ' + e.message, 'erro');
+}
+
+$('mic').onclick = async () => {
+  if (stream) return parar();
+  try {
+    await preparar();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    $('player').pause();
+    $('mic').textContent = 'Desligar microfone';
+    await ligar(ctx.createMediaStreamSource(stream));
+  } catch (e) { soltarMic(); falhou(e); }
+};
+
+let lista = [], faixa = 0, doArquivo;
+$('arqs').onchange = async e => {
+  lista = [...e.target.files]; faixa = 0;
+  if (!lista.length) return;
+  try { await preparar(); soltarMic(); await tocar(); } catch (x) { falhou(x); }
+};
+async function tocar() {
+  const p = $('player');
+  if (p.src) URL.revokeObjectURL(p.src);
+  p.src = URL.createObjectURL(lista[faixa]);
+  p.hidden = false;
+  if (!doArquivo) doArquivo = ctx.createMediaElementSource(p);
+  await ligar(doArquivo);
+  await p.play();
+}
+$('player').onended = () => { if (++faixa < lista.length) tocar().catch(falhou); };
+$('player').onplay = () => { if (doArquivo && fonte !== doArquivo) { soltarMic(); ligar(doArquivo); } };
+$('player').onerror = () => { if (lista.length) estado('O celular não conseguiu abrir este arquivo.', 'erro'); };
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !ligado) return;
+  try { trava = await navigator.wakeLock.request('screen'); } catch {}
+});
+
+if (!chave) estado('Leia o QR Code que aparece no PC.', 'erro');
+else if (!window.isSecureContext) estado('Abra pelo endereço https mostrado no PC.', 'erro');
+</script>
+</body>
+</html>

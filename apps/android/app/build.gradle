@@ -1,0 +1,14 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = 'com.marco3079.somdocelular'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'com.marco3079.somdocelular'
+        minSdk = 29          // captura do som de outros apps começou no Android 10
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+    buildTypes { release { minifyEnabled = true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+}

@@ -1,0 +1,10 @@
+.build/
+xtool/
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.ipa
+*.p12
+*.jks
